@@ -30,6 +30,7 @@ materials:
       self_tap_min_engagement_x_d: 2.0
       insert_min_engagement_x_len: 0.6
       nut_trap_af_extra: [0.20, 0.45]
+      nut_trap_height_extra: [0.60, 1.20]
       horizontal_hole_extra: 0.0
       hand_thread_min_d: 3.0
     printability:

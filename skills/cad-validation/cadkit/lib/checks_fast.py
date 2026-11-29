@@ -74,11 +74,20 @@ def _hexagon(rc, deg):
             for k in range(6)]
 
 
-def check_nut_insertion(rep, fid, f, solids, o, u, seat, m, af_eff, reach):
+def check_nut_insertion(rep, fid, f, solids, o, u, seat, m, af_eff, reach, h_extra=0.0):
     """Where the nut sits, a real hex nut (AF af_eff) must fit, and it must have
     a straight free path out to open air: along the screw axis either way, or
     sideways in 12 directions. Parts that go on after the nut (`nut_before`,
-    `installed_before`) are left out of the path."""
+    `installed_before`) are left out of the path.
+
+    h_extra (tolerance `nut_trap_height_extra`): when the nut goes in
+    SIDEWAYS, the slot's height along the screw is measured (the free sweep
+    is grown towards the head and the tip until it hits) and must be at least
+    m + h_extra. Added 2026-11-29: side slots of nut m + 0.3 passed here and
+    then would not take the nut in 4 of 6 printed slots (a slot height in XY
+    prints narrow, a bridged roof sags in Z). Measured, not swept at a fixed
+    height: the nut seat comes from a 0.25 mm profile and can sit up to a
+    step inside the slot."""
     e1, e2 = _frame(u)
     rc = af_eff / math.sqrt(3.0)
     near = {n: sh for n, sh in solids.items()
@@ -108,16 +117,34 @@ def check_nut_insertion(rep, fid, f, solids, o, u, seat, m, af_eff, reach):
         d3 = e1 * math.cos(ph) + e2 * math.sin(ph)
         pts = _hull2(hexa + [(x + dx, y + dy) for x, y in hexa])
         paths.append(("sideways towards (%.2f, %.2f, %.2f)" % (d3.x, d3.y, d3.z),
-                      _prism(pts, o, u, e1, e2, seat, m)))
-    free, worst = None, None
-    for label, sw in paths:
+                      _prism(pts, o, u, e1, e2, seat, m), pts))
+
+    def clear(sw):
         hits = [(n, geom.overlap_volume(sh, sw)) for n, sh in block.items()]
-        hits = [(n, v) for n, v in hits if v is None or v > 0.05]
+        return [(n, v) for n, v in hits if v is None or v > 0.05]
+
+    free, worst, side_pts = None, None, None
+    for path in paths:
+        label, sw = path[0], path[1]
+        hits = clear(sw)
         if not hits:
             free = label
+            side_pts = path[2] if len(path) > 2 else None
             break
         if worst is None:
             worst = hits
+    slot_h = None
+    if free and side_pts and h_extra > 0:
+        # measure the slot height: grow the free sweep towards the head and the tip
+        def grow(head_side):
+            lo, hi = 0.0, h_extra + 1.0
+            for _ in range(10):
+                e = (lo + hi) / 2.0
+                sw = (_prism(side_pts, o, u, e1, e2, seat - e, m + e) if head_side
+                      else _prism(side_pts, o, u, e1, e2, seat, m + e))
+                lo, hi = (e, hi) if not clear(sw) else (lo, e)
+            return lo
+        slot_h = m + grow(True) + grow(False)
     if f.get("nut_insert") == "print_pause":
         rep.add("fasteners", "nut can be inserted", PASS if free else WARN,
                 ("free path %s" % free) if free else
@@ -126,8 +153,14 @@ def check_nut_insertion(rep, fid, f, solids, o, u, seat, m, af_eff, reach):
         if not free:
             rep.add("print", "print pause for a nut", WARN,
                     "nut %s goes in during a print pause: add the pause in the slicer" % fid, item=fid)
+    elif free and slot_h is not None and slot_h < m + h_extra - 0.02:
+        rep.add("fasteners", "nut can be inserted", FAIL,
+                "the side slot is %.2f tall along the screw for a %.1f nut: printed, the nut "
+                "will not go in" % (slot_h, m),
+                "slot height >= %.2f (nut m + nut_trap_height_extra)" % (m + h_extra), item=fid)
     elif free:
-        rep.add("fasteners", "nut can be inserted", PASS, "free path %s" % free, item=fid)
+        rep.add("fasteners", "nut can be inserted", PASS, "free path %s%s" % (
+            free, "" if slot_h is None else ", slot %.2f tall" % slot_h), item=fid)
     else:
         rep.add("fasteners", "nut can be inserted", FAIL,
                 "no straight free path for the nut (axis both ways, 12 sideways directions); "
@@ -400,8 +433,9 @@ def check_fasteners(rep, man, solids, tol, unc_near, hole_at=None):
                             for z in (bb.ZMin, bb.ZMax):
                                 reach_n = max(reach_n, (V(x, y, z) - o).Length + 5)
                 extra_lo = (holes.get("nut_trap_af_extra") or [0.2])[0]
+                h_extra = (holes.get("nut_trap_height_extra") or [0.0])[0]
                 check_nut_insertion(rep, fid, f, solids, o, u, ok_seat, nut["m"],
-                                    nut["af"] + extra_lo - 0.05, reach_n)
+                                    nut["af"] + extra_lo - 0.05, reach_n, h_extra)
 
         # -- screwdriver access from the head side
         skip = set(f.get("installed_before", []))

@@ -73,6 +73,7 @@ const EXPECT = {
   'nut/round_pocket': { find: [['FAIL', 'fasteners', 'hex nut fits the pocket']], why: 'round pocket d 5.9: wide enough across the flats, but the corners (6.5) hit' },
   'nut/slot_covered': { find: [['FAIL', 'fasteners', 'nut can be inserted']], why: 'a cover part blocks the slot' },
   'nut/slot_covered_declared': { noFail: true, find: [['PASS', 'fasteners', 'nut can be inserted']], why: 'cover listed under nut_before: it goes on after the nut' },
+  'nut/slot_too_low': { find: [['FAIL', 'fasteners', 'nut can be inserted']], why: 'side slot 2.7 for a 2.4 nut: lower than nut + nut_trap_height_extra (0.6)' },
 };
 
 function run(args) {

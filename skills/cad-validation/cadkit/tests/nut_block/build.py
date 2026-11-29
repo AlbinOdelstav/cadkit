@@ -24,8 +24,9 @@ from lib.export import export_part
 
 AF = 5.5 + 0.25           # M3 nut AF 5.5 + pocket allowance
 DEPTH = 2.6               # pocket depth for a 2.4 nut
+SLOT_H = 3.1              # side-slot height: nut 2.4 + 0.7 (nut_trap_height_extra 0.6 in the fixture)
 CX, CY = 15.0, 15.0
-BASE = dict(pocket="bottom", round_d=None, cover=False, nut_before=None, nut_insert=None)
+BASE = dict(pocket="bottom", round_d=None, cover=False, nut_before=None, nut_insert=None, slot_h=SLOT_H)
 VARIANTS = {
     "clean": {},                                               # hex pocket open at the block bottom
     "side_slot": {"pocket": "slot"},                           # nut slides in sideways through a slot
@@ -34,6 +35,8 @@ VARIANTS = {
     "round_pocket": {"round_d": 5.9},                          # round pocket: the corners (6.5) do not fit
     "slot_covered": {"pocket": "slot", "cover": True},         # a cover blocks the slot
     "slot_covered_declared": {"pocket": "slot", "cover": True, "nut_before": ["Cover"]},
+    # 2026-11-29: a 2.7 slot for a 2.4 nut took no nut in 4 of 6 printed slots
+    "slot_too_low": {"pocket": "slot", "slot_h": 2.7},
 }
 
 
@@ -56,8 +59,9 @@ def build(P):
     elif P["pocket"] == "enclosed":
         block = block.cut(hex_prism(AF, 4.0, DEPTH))
     elif P["pocket"] == "slot":       # hex flats face +-Y, slot runs out through the -X face
-        block = block.cut(hex_prism(AF, 4.0, DEPTH)).cut(
-            Part.makeBox(CX + 1, AF, DEPTH, V(-1, CY - AF / 2, 4.0)))
+        h = P["slot_h"]
+        block = block.cut(hex_prism(AF, 4.0, h)).cut(
+            Part.makeBox(CX + 1, AF, h, V(-1, CY - AF / 2, 4.0)))
     parts = [("Top", top.removeSplitter()), ("Block", block.removeSplitter())]
     if P["cover"]:
         parts.append(("Cover", Part.makeBox(3, 30, 10, V(-3, 0, 0))))
