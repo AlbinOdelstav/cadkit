@@ -20,10 +20,23 @@ import os, sys, time, json, traceback
 _RAN = globals().get("_CADKIT_RAN", False)
 _CADKIT_RAN = True
 
-TOOL_VERSION = "1.3.0"
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else \
     os.environ.get("CADKIT_HOME", os.getcwd())
 sys.path.insert(0, HERE)
+
+
+def _tool_version():
+    """The plugin version from .claude-plugin/plugin.json (it was a hard-coded
+    string that stayed at 1.3.0 through ten releases)."""
+    try:
+        pj = os.path.join(HERE, "..", "..", "..", ".claude-plugin", "plugin.json")
+        with open(pj, encoding="utf-8") as f:
+            return json.load(f)["version"]
+    except Exception:
+        return "unknown"
+
+
+TOOL_VERSION = _tool_version()
 
 
 def run(mpath):

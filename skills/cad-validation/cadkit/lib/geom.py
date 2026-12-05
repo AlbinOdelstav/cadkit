@@ -104,12 +104,29 @@ def overlap_volume(a, b):
         return None
 
 
+def tight_bbox(shape):
+    """Bounding box of the surface itself.
+
+    Shape.BoundBox bounds the control points of B-spline faces (sweeps,
+    lofts, fillets on curves), so it can be millimetres too big: a tube swept
+    along a helix came out 2.8 mm high off the bed and its export check
+    failed against the (tight) mesh box. optimalBoundingBox() bounds the
+    real surface; fall back to BoundBox only if it cannot be computed."""
+    try:
+        bb = shape.optimalBoundingBox()
+        if bb.isValid():
+            return bb
+    except Exception:
+        pass
+    return shape.BoundBox
+
+
 def print_pose(shape, rotations):
-    """Copy of shape rotated as listed and dropped onto z=0."""
+    """Copy of shape rotated as listed and dropped onto z=0 (tight box)."""
     s = shape.copy()
     for axis, deg in rotations or []:
         s.rotate(V(0, 0, 0), V(*axis), deg)
-    bb = s.BoundBox
+    bb = tight_bbox(s)
     s.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
     return s
 

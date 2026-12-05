@@ -212,7 +212,7 @@ def check_part(rep, man, part, tol):
     # -- export matches model
     pose = geom.print_pose(shape, part.get("print_rotation"))
     m = Mesh.Mesh(part["stl"])
-    mb, pb = m.BoundBox, pose.BoundBox
+    mb, pb = m.BoundBox, geom.tight_bbox(pose)     # mesh box is tight; B-rep box must be too
     ms = (mb.XLength, mb.YLength, mb.ZLength)
     ps = (pb.XLength, pb.YLength, pb.ZLength)
     dd = max(abs(a - b) for a, b in zip(ms, ps))
@@ -233,6 +233,8 @@ def check_part(rep, man, part, tol):
                 "size ±%.2f, volume ±1.5 %%" % tolb, item=name)
     if abs(mb.ZMin) > 0.01:
         rep.add("print", "STL sits on z=0", WARN, "ZMin %.2f" % mb.ZMin, item=name)
+    else:
+        rep.add("print", "STL sits on z=0", PASS, "ZMin %.2f" % mb.ZMin, item=name)
     # -- mesh
     comps = m.countComponents()
     rep.add("mesh", "single shell", PASS if comps == 1 else FAIL, "%d shell(s)" % comps, item=name)

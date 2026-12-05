@@ -34,8 +34,14 @@ const OUT_NUT = path.join(HERE, 'nut_block', 'out');
 const b3 = spawnSync(CFG.freecadcmd, [path.join(HERE, 'nut_block', 'build.py')],
   { env: childEnv(CFG, { CADKIT_HOME: KIT }), encoding: 'utf8', maxBuffer: 1 << 26 });
 if (!fs.existsSync(path.join(OUT_NUT, 'clean', 'cadkit.yaml'))) { console.error('nut test design build failed: ' + (b3.stderr || '')); process.exit(3); }
+// test design 4: tube swept along a helix (B-spline faces, loose BoundBox)
+const OUT_HX = path.join(HERE, 'helix_tube', 'out');
+const b4 = spawnSync(CFG.freecadcmd, [path.join(HERE, 'helix_tube', 'build.py')],
+  { env: childEnv(CFG, { CADKIT_HOME: KIT }), encoding: 'utf8', maxBuffer: 1 << 26 });
+if (!fs.existsSync(path.join(OUT_HX, 'clean', 'cadkit.yaml'))) { console.error('helix test design build failed: ' + (b4.stderr || b4.stdout || '')); process.exit(3); }
 const vdir = (v) => (v.startsWith('tt/') ? path.join(OUT_TT, v.slice(3))
-  : v.startsWith('nut/') ? path.join(OUT_NUT, v.slice(4)) : path.join(OUT, v));
+  : v.startsWith('nut/') ? path.join(OUT_NUT, v.slice(4))
+  : v.startsWith('helix/') ? path.join(OUT_HX, v.slice(6)) : path.join(OUT, v));
 
 // variant -> what must be found. check: substring of the check name.
 const EXPECT = {
@@ -73,6 +79,7 @@ const EXPECT = {
   'nut/round_pocket': { find: [['FAIL', 'fasteners', 'hex nut fits the pocket']], why: 'round pocket d 5.9: wide enough across the flats, but the corners (6.5) hit' },
   'nut/slot_covered': { find: [['FAIL', 'fasteners', 'nut can be inserted']], why: 'a cover part blocks the slot' },
   'nut/slot_covered_declared': { noFail: true, find: [['PASS', 'fasteners', 'nut can be inserted']], why: 'cover listed under nut_before: it goes on after the nut' },
+  'helix/clean': { find: [['PASS', 'export', 'STL matches the CAD model', 'Tube'], ['PASS', 'print', 'STL sits on z=0', 'Tube']], why: 'tube swept along a helix: B-spline faces, BoundBox 4 mm too tall; print pose and export check must use the tight box (1.14.0)' },
   'nut/slot_too_low': { find: [['FAIL', 'fasteners', 'nut can be inserted']], why: 'side slot 2.7 for a 2.4 nut: lower than nut + nut_trap_height_extra (0.6)' },
 };
 
