@@ -112,12 +112,16 @@ def tight_bbox(shape):
     along a helix came out 2.8 mm high off the bed and its export check
     failed against the (tight) mesh box. optimalBoundingBox() bounds the
     real surface; fall back to BoundBox only if it cannot be computed."""
+    why = "invalid box"
     try:
-        bb = shape.optimalBoundingBox()
+        # useTriangulation=True, useShapeTolerance=False: no tolerance padding
+        bb = shape.optimalBoundingBox(True, False)
         if bb.isValid():
             return bb
-    except Exception:
-        pass
+    except Exception as e:
+        why = str(e) or e.__class__.__name__
+    # say so: a silent fallback would hide the loose-box bug again
+    App.Console.PrintWarning("cadkit: optimalBoundingBox failed (%s); using the loose BoundBox\n" % why)
     return shape.BoundBox
 
 
