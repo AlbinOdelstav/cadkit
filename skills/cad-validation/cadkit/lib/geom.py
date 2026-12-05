@@ -114,8 +114,9 @@ def tight_bbox(shape):
     real surface; fall back to BoundBox only if it cannot be computed."""
     why = "invalid box"
     try:
-        # useTriangulation=True, useShapeTolerance=False: no tolerance padding
-        bb = shape.optimalBoundingBox(True, False)
+        # useTriangulation=False: from the exact surfaces, not from a mesh
+        # already cached on the shape; useShapeTolerance=False: no padding
+        bb = shape.optimalBoundingBox(False, False)
         if bb.isValid():
             return bb
     except Exception as e:

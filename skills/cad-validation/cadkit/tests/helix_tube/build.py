@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 KIT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, KIT)
 from lib.export import export_part
+from lib import geom
 
 R, PITCH, ARC, TUBE_R = 9.0, 10.0, 130.0, 2.3     # like the coil coupler
 
@@ -42,7 +43,7 @@ def tube():
 def main():
     d = os.path.join(HERE, "out", "clean")
     s = tube()
-    lb, tb = s.BoundBox, s.optimalBoundingBox()
+    lb, tb = s.BoundBox, geom.tight_bbox(s)       # the same box the validator uses
     # the test only means something if the loose box really is off
     assert lb.ZLength - tb.ZLength > 1.0, "helix tube box is not loose - test is void"
     entries = [export_part(s, "Tube", d)]
