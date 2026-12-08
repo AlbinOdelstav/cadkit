@@ -24,7 +24,16 @@ node <plugin>/skills/cad-validation/cadkit/cadkit.mjs validate path/to/project/v
 # 4. Before slicing / printing
 node <plugin>/skills/cad-validation/cadkit/cadkit.mjs gate path/to/project/v3
 node <plugin>/skills/cad-validation/cadkit/cadkit.mjs slice path/to/project/v3
+# 5. Ready-to-open Bambu Studio projects, one per plate, settings included
+node <plugin>/skills/cad-validation/cadkit/cadkit.mjs plates path/to/plates.json
 ```
+
+`plates` (format in the header of `plates.mjs`) flattens Bambu's system
+presets (the CLI does not follow `inherits`, so a bare preset slices with 2
+walls / 20 %), applies your plate and per-part settings, exports one .3mf per
+plate, test-slices it and checks every value in the G-code, and writes a
+settings sheet to check against Studio. It refuses when a listed gate is
+closed.
 
 Report: `v3/validation/report.md` (and `report.json`, with sha256 of every
 checked file). Exit codes: 0 ready, 1 NOT READY, 2 COUPON FIRST, 3 tool error.
@@ -36,10 +45,11 @@ cad-validation/
   cadcheck.py            existing buildability functions (unchanged, reused)
   SKILL.md               designer rules + how to run cadkit
   cadkit/
-    cadkit.mjs           launcher: validate | gate | scan | new | slice | coupon | config
+    cadkit.mjs           launcher: validate | gate | scan | new | slice | plates | coupon | config
     config.mjs           machine settings (config.yaml, env vars, auto-detection)
     validate.py          runs inside freecadcmd; no switches to skip checks
     slice.mjs            Bambu Studio CLI slicing
+    plates.mjs           ready-to-open .3mf projects + settings sheet (Bambu CLI)
     lib/
       manifest.py        loads + enforces the manifest
       library.py         components, fasteners, tolerances, dim provenance

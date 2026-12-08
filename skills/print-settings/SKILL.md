@@ -1,6 +1,6 @@
 ---
 name: print-settings
-description: Produce a ready-to-use Bambu Studio settings sheet for a set of STLs — plate split, global settings, per-object overrides and hardware list. Use when the user asks for print settings, slicer settings, "how do I print this", or is about to send parts to a Bambu printer.
+description: Produce ready-to-open Bambu Studio project files (.3mf, one per plate, settings already in them, test-sliced and checked) plus a settings sheet for a set of STLs — plate split, global settings, per-object overrides and hardware list. Use when the user asks for print settings, slicer settings, "how do I print this", or is about to send parts to a Bambu printer.
 model: sonnet
 ---
 
@@ -78,7 +78,43 @@ parts (under ~40 mm), because heat soak costs more than stringing does:
 | Others | Avoid crossing wall | ON |
 
 **Per-object overrides** only where the geometry demands it — e.g. a rotating
-part gets 4 walls and seam *Rear* to keep the seam off a sealing face.
+part gets 4 walls and seam *Back* (Studio's name; PrusaSlicer says Rear) to
+keep the seam off a sealing face, or a part with a small first layer gets its
+own brim (Others → Brim type *Outer brim only*, 3 mm) while the plate has none.
+
+## Build the project files (do this, don't make the user click)
+
+The user should not import STLs and set values by hand. Write the plates and
+settings above into a `plates.json` next to the parts and run
+
+```
+node <skill dir>/../cad-validation/cadkit/cadkit.mjs plates path/to/plates.json
+```
+
+(format in the header of `cadkit/plates.mjs`). Keys are Bambu's own setting
+keys (`wall_loops`, `sparse_infill_density` "25%", `sparse_infill_pattern`,
+`enable_support` "0"/"1", `brim_type` no_brim / outer_only, `brim_width`,
+`reduce_crossing_wall`, `seam_position` back; filament values are lists,
+`nozzle_temperature` ["205"], `fan_min_speed`, `fan_max_speed`,
+`slow_down_layer_time`). Per-part values go under the part's `settings`;
+list every gate folder under `gate`.
+
+It refuses if a gate is closed. For each plate it writes `<name>.3mf`
+(presets flattened from Bambu's system presets plus your changes, parts
+arranged, never rotated), test-slices it, and checks that every value reached
+the G-code / project, that every part is on the plate and lies as exported.
+It writes a sheet (`sheet` in the json, default PRINT_SETTINGS.md) with time
+and grams, every change against the system preset, and the key values read
+back from the G-code. Exit 1 = a check failed: fix the json, don't hand the
+user a file that failed.
+
+Then give the user, in their language: the .3mf paths, time and grams, the
+table of changes (so they can compare with what Studio shows), the per-part
+settings, the hardware list, the fit checks and what is not covered. Tell
+them: *Open as project*, confirm the custom-preset notice (Bambu's own G-code,
+only the listed values changed; don't tick "Don't show again"), Slice.
+If they use another filament than Bambu PLA Basic, set `filament` in the json
+to their system preset name, or tell them which values to re-check.
 
 ## Always include
 

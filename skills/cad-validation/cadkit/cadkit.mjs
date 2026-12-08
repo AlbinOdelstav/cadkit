@@ -6,6 +6,7 @@
 //   node cadkit.mjs scan <dir>               list version folders whose report is missing or stale
 //   node cadkit.mjs new <version dir>        copy the manifest template
 //   node cadkit.mjs slice <version dir>      slice the STLs with Bambu Studio's CLI (see README)
+//   node cadkit.mjs plates <plates.json>     ready-to-open Bambu projects (.3mf) + settings sheet
 //   node cadkit.mjs coupon                   build the calibration coupon (calibration/out/)
 //   node cadkit.mjs config                   show where FreeCAD, Bambu, the profile etc. were found
 //
@@ -136,6 +137,9 @@ else if (cmd === 'scan') {
 else if (cmd === 'slice') {
   const mod = await import('./slice.mjs');
   code = await mod.slice(path.resolve(dirOf(arg || '.')), { BAMBU, SYS: CFG.bambu_presets });
+} else if (cmd === 'plates') {
+  const mod = await import('./plates.mjs');
+  code = await mod.plates(arg, { BAMBU, SYS: CFG.bambu_presets, gate: gateInfo });
 } else if (cmd === 'coupon') {
   if (!FREECAD) { console.error('FreeCAD not found: set freecadcmd in config.yaml'); code = 3; } else {
     const r = spawnSync(FREECAD, [path.join(HERE, 'calibration', 'build_coupon.py')],
@@ -149,7 +153,7 @@ else if (cmd === 'slice') {
   console.log([`config file         ${CFG._file || '(none: using environment and auto-detection)'}`,
     ...['freecadcmd', 'bambu_studio', 'bambu_presets', 'tolerances', 'inventory_hardware', 'inventory_cli', 'projects', 'arduino_cli'].map(show)].join('\n'));
 } else {
-  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 11).join('\n'));
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n'));
   code = cmd ? 3 : 0;
 }
 process.exit(code);
