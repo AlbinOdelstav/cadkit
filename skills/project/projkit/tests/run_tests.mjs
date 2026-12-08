@@ -222,13 +222,27 @@ t('normPin', normPin('9') === 'D9' && normPin('d09') === 'D9' && normPin('a0') =
   t('log: entries read back, local date (23:50 stays on the 26th)', es.length === 3 && es[0].day === '2026-11-26' && es[1].day === '2026-11-27');
   t('log: a problem with a later matching fix is closed', L.openProblems(es).map((e) => e.text).join() === 'Servo jitters at rest');
   const cliLog = (...a) => spawnSync(process.execPath, [path.join(HERE, '..', 'projkit.mjs'), 'log', tmp, ...a], { encoding: 'utf8' });
-  const before = fs.readFileSync(path.join(tmp, 'LOG.md'), 'utf8');
+  const logDir = path.join(tmp, 'logbok');
+  const snap = () => fs.readdirSync(logDir).sort().map((n) => fs.readFileSync(path.join(logDir, n), 'utf8')).join('\n');
+  t('log: one file per month in logbok/, day heading with weekday', fs.existsSync(path.join(logDir, '2026-11.md')) && /^## 2026-11-26 torsdag$/m.test(fs.readFileSync(path.join(logDir, '2026-11.md'), 'utf8')));
+  const before = snap();
   cliLog('--last', '3');
-  t('log CLI: --last 3 only reads (found in the pilot: it logged "3")', fs.readFileSync(path.join(tmp, 'LOG.md'), 'utf8') === before);
+  t('log CLI: --last 3 only reads (found in the pilot: it logged "3")', snap() === before);
+  fs.writeFileSync(path.join(tmp, 'LOG.md'), '# Log\n\n## 2026-11-20\n- 10:00 **decided** (idea) Legacy entry\n');
+  t('log: an older LOG.md is still read, first', L.entries(pf)[0].text === 'Legacy entry' && L.entries(pf).length === 4);
+  {
+    const LB = await import('../../../log/logbook.mjs');
+    LB.append(tmp, 'Written afterwards', { kind: 'decided', late: true, noTime: true, when: new Date(2026, 10, 26) });
+    LB.append(tmp, 'Older day afterwards', { late: true, noTime: true, when: new Date(2026, 10, 20) });
+    const nov = fs.readFileSync(path.join(logDir, '2026-11.md'), 'utf8');
+    t('logbook: a late entry is sorted into its day, first, marked and untagged', /## 2026-11-26 torsdag\n- --:-- \*\*decided\*\* Written afterwards \*\(i efterhand\)\*\n- 23:50 /.test(nov));
+    t('logbook: a late day heading goes before the later days', nov.indexOf('## 2026-11-20') < nov.indexOf('## 2026-11-26'));
+    t('logbook: --:-- entries are read back', LB.entries(tmp).some((e) => e.time === '--:--' && e.text.startsWith('Older day')));
+  }
   let bad = false; try { L.append(pf, p, 'x', 'banana'); } catch { bad = true; }
   t('log: unknown kind refused', bad);
   const hook = spawnSync(process.execPath, [path.join(HERE, '..', 'hooks', 'session_status.mjs')], { input: JSON.stringify({ cwd: tmp }), encoding: 'utf8' });
-  t('session hook: shows the last entry and open problems', /Last log entry \(2026-11-27\): problem: Servo jitters/.test(hook.stdout) && /Open problems in LOG\.md: Servo jitters at rest/.test(hook.stdout));
+  t('session hook: shows the last entry and open problems', /Last log entry \(2026-11-27\): problem: Servo jitters/.test(hook.stdout) && /Open problems in the logbook: Servo jitters at rest/.test(hook.stdout));
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

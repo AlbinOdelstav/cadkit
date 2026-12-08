@@ -7,7 +7,7 @@
 //   node projkit.mjs plan <folder|file> [--json]    build steps in order, what is next, what to buy
 //   node projkit.mjs wiring <folder|file> [--write [F]] wiring tables + Mermaid diagram (default WIRING.md)
 //   node projkit.mjs bringup <folder|file> [--write [F]] step-by-step power-up checklist (default BRINGUP.md)
-//   node projkit.mjs log <folder|file> ["text" --kind K]  append to LOG.md, or show the latest entries
+//   node projkit.mjs log <folder|file> ["text" --kind K]  append to logbok/YYYY-MM.md, or show the latest entries
 //   node projkit.mjs needs <folder|file> [--write F] the components as an inventory project file
 //   node projkit.mjs boards                          the pin tables in boards/
 //

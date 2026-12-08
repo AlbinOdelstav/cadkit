@@ -21,7 +21,7 @@ Status: it works on one Windows setup (FreeCAD 1.1, Bambu Lab P1S, PLA). See
 | `enclosure` | Lays out the box from the parts' real sizes (component library or measured): what goes inside, on the lid or outside, USB reachable, openings, vents, size vs printer; writes `layout.yaml` for the FreeCAD build and the cadkit manifest |
 | `firmware` | Writes the sketch on top of a generated `pins.h`, test sketches per subsystem first, compiles (flash/RAM, lint), uploads and reads the serial monitor, through arduino-cli |
 | `bringup` | First power-up one part at a time (`BRINGUP.md` generated from the wiring: no-short check, supply, board alone, each part with what to see), and troubleshooting from measurements |
-| `log` | `LOG.md` per project: measurements, problems and fixes (open problems are tracked), prints, purchases; shown at session start |
+| `log` | A logbook per project (`logbok/YYYY-MM.md`, a time on every line): decisions with why and what was rejected, measurements, problems and fixes (open problems are tracked), prints, purchases; a Stop hook asks for decisions to be logged; latest decisions shown at session start |
 | `project` | Keeps `project.yaml` current and checks it: pin clashes, pins without PWM/analog/I2C, overloaded 5V/3V3 board pins, power budget, 3.3 V vs 5 V logic, common ground, coils on signal pins, I2C address clashes, phase gates |
 | `plan` | A prioritised build plan: buy (what the inventory lacks), test on a breadboard, print in batches, solder, assemble, flash, with dependencies and "what's next" |
 | `cad-validation` | Buildability rules for the designer, plus **cadkit**: walls, mesh, export, screws along their axes, fits, clashes, bought-part clearances, access paths, motion sweeps |
@@ -116,7 +116,7 @@ node <projkit>/projkit.mjs status path/to/my-project     # one line
 node <projkit>/projkit.mjs plan   path/to/my-project     # build steps in order, what to buy, what's next
 node <projkit>/projkit.mjs wiring path/to/my-project --write  # WIRING.md: table per part + Mermaid diagram
 node <projkit>/projkit.mjs bringup path/to/my-project --write # BRINGUP.md: power-up checklist
-node <projkit>/projkit.mjs log    path/to/my-project "text" --kind measured   # LOG.md
+node <projkit>/projkit.mjs log    path/to/my-project "text" --kind measured   # logbok/YYYY-MM.md
 node <projkit>/projkit.mjs needs  path/to/my-project     # components as an inventory project file
 ```
 

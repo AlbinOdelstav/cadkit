@@ -20,6 +20,15 @@
             "timeout": 90
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/log/hooks/decision_reminder.mjs\"",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "SessionStart": [
